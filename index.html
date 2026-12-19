@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egytech - Pi Network</title>
+    <script src="https://minepi.com"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #1a1025;
+            color: #ffffff;
+            text-align: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+        .card {
+            max-width: 450px;
+            margin: auto;
+            background: #281938;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #fbb44a;
+        }
+        h1 { color: #fbb44a; margin-bottom: 10px; }
+        p { color: #d1c4e9; line-height: 1.6; }
+        .btn {
+            background: #fbb44a;
+            color: #1a1025;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+        #status {
+            margin-top: 20px;
+            padding: 12px;
+            background: #1a1025;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #fbb44a;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>مرحباً بك في Egytech</h1>
+        <p>المنصة التقنية الرسمية للصيانة والدعم الفني على شبكة Pi Network.</p>
+        <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
+        <div id="status">اضغط على الزر لتسجيل الدخول</div>
+    </div>
+
+    <script>
+        const Pi = window.Pi;
+        Pi.init({ version: "2.0" });
+
+        function onIncompletePaymentFound(payment) {}
+
+        function loginPi() {
+            const statusEl = document.getElementById("status");
+            statusEl.innerText = "جاري فتح نافذة الموافقة...";
+            
+            Pi.authenticate(['username', 'payments'], onIncompletePaymentFound)
+              .then(function(auth) {
+                  statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
+                  document.getElementById("loginBtn").style.display = "none";
+              })
+              .catch(function(error) {
+                  statusEl.innerText = "حدث خطأ: " + error.message;
+              });
+        }
+    </script>
+</body>
+</html>
