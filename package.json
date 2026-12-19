@@ -1,0 +1,8 @@
+{
+  "name": "egy-mainnet",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

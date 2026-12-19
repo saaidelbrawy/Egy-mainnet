@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#1f3a5f" />
+  <title>Egy — Pi Network App</title>
+  <meta name="description" content="Egy: sign in with Pi and subscribe using Pi payments." />
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    :root { --bg:#f5f2ec; --ink:#1c1c1c; --muted:#5d5a55; --brand:#1f3a5f; --accent:#c9a13b; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; padding:24px; }
+    main { width:100%; max-width:420px; display:flex; flex-direction:column; gap:20px; }
+    h1 { margin:0; font-size:2.25rem; color:var(--brand); letter-spacing:-0.02em; }
+    p { margin:0; color:var(--muted); }
+    .card { background:#fff; border:1px solid #e4dfd6; border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+    button { font:inherit; font-weight:600; padding:14px 16px; border-radius:10px; border:0; cursor:pointer; background:var(--brand); color:#fff; }
+    button.secondary { background:var(--accent); color:var(--ink); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    #status { min-height:1.5em; font-size:.95rem; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Egy</h1>
+      <p>Open this app in the Pi Browser to sign in and subscribe.</p>
+    </header>
+
+    <section class="card" aria-labelledby="signin-title">
+      <h2 id="signin-title" style="margin:0;font-size:1.1rem">Account</h2>
+      <p id="user">Not signed in</p>
+      <button id="signin">Sign in with Pi</button>
+    </section>
+
+    <section class="card" aria-labelledby="plan-title">
+      <h2 id="plan-title" style="margin:0;font-size:1.1rem">Standard plan</h2>
+      <p>30 days of access for 1 Pi.</p>
+      <button id="pay" class="secondary" disabled>Subscribe with Pi</button>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const userEl = document.getElementById('user');
+    const signinBtn = document.getElementById('signin');
+    const payBtn = document.getElementById('pay');
+    let username = null;
+
+    const setStatus = (msg) => { statusEl.textContent = msg; };
+
+    async function post(path, body) {
+      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((data.error && (data.error.message || data.error.error_message)) || data.error || 'Request failed');
+      return data;
+    }
+
+    async function onIncompletePaymentFound(payment) {
+      if (payment?.transaction?.txid) {
+        await post('/api/pi/complete', { paymentId: payment.identifier, txid: payment.transaction.txid, username }).catch(() => {});
+      }
+    }
+
+    if (typeof window.Pi === 'undefined') {
+      setStatus('Pi SDK not available. Please open this app in the Pi Browser.');
+      signinBtn.disabled = true;
+    } else {
+      Pi.init({ version: '2.0' });
+    }
+
+    signinBtn.addEventListener('click', async () => {
+      try {
+        setStatus('Signing in...');
+        const auth = await Pi.authenticate(['username', 'payments'], onIncompletePaymentFound);
+        username = auth.user.username;
+        userEl.textContent = 'Signed in as @' + username;
+        signinBtn.classList.add('hidden');
+        payBtn.disabled = false;
+        setStatus('');
+      } catch (e) {
+        setStatus('Sign in failed: ' + e.message);
+      }
+    });
+
+    payBtn.addEventListener('click', () => {
+      payBtn.disabled = true;
+      setStatus('Starting payment...');
+      Pi.createPayment(
+        { amount: 1, memo: 'Egy standard plan (30 days)', metadata: { plan: 'standard', username } },
+        {
+          onReadyForServerApproval: (paymentId) => post('/api/pi/approve', { paymentId }).catch((e) => setStatus('Approval failed: ' + e.message)),
+          onReadyForServerCompletion: (paymentId, txid) =>
+            post('/api/pi/complete', { paymentId, txid, username })
+              .then(() => setStatus('Payment complete. Your subscription is active.'))
+              .catch((e) => setStatus('Completion failed: ' + e.message))
+              .finally(() => { payBtn.disabled = false; }),
+          onCancel: () => { setStatus('Payment cancelled.'); payBtn.disabled = false; },
+          onError: (err) => { setStatus('Payment error: ' + (err?.message || err)); payBtn.disabled = false; },
+        }
+      );
+    });
+  </script>
+</body>
+</html>
