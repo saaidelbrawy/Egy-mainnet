@@ -12,10 +12,16 @@ const crypto = require("crypto");
 const BASE = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").replace(/\/+$/, "");
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
 
-const INDEX = "egytech:orders";
-const OP = "egytech:order:";
-const PP = "egytech:pay:";
-const REQ = "egytech:req:";
+/* اسم الشبكة: المين نت والتيست بيتشاركوا نفس قاعدة Upstash، فكل واحد بيكتب
+   في مفاتيحه هو عشان طلبات التيست متظهرش عند عميل حقيقي.
+   بيتعرف لوحده من اسم مشروع فيرسيل — مش محتاج أي متغير بيئة. */
+const HOST = String(process.env.VERCEL_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || "");
+const NS = /testnet/i.test(HOST) ? "test" : "live";
+
+const INDEX = "egytech:" + NS + ":orders";
+const OP = "egytech:" + NS + ":order:";
+const PP = "egytech:" + NS + ":pay:";
+const REQ = "egytech:" + NS + ":req:";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function configured() { return !!(BASE && TOKEN); }
