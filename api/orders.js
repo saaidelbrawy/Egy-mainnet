@@ -302,12 +302,14 @@ async function onPost(req, res, user) {
     }
 
     order.payments = Array.isArray(order.payments) ? order.payments : [];
+    const beforeApproval = !!(order.approval && order.approval.status === "pending");
     order.payments.push({
       kind: "pi",
       amount: amount,
       at: new Date().toISOString(),
       by: user.username || "owner",
-      recordedByOwner: true
+      recordedByOwner: true,
+      beforeApproval: beforeApproval
     });
     order.paidPi = U.round2(paid + amount);
     const saved = await store.saveOrder(order);
